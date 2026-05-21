@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;">
+  <title>Local-First Org Chart Builder</title>
+  <link rel="stylesheet" href="./dist/output.css">
+  <style>
+    /* D3 SVG overrides */
+    #org-canvas { user-select: none; -webkit-user-select: none; }
+    svg text { pointer-events: none; }
+    .link { fill: none; stroke: var(--color-card-border); stroke-width: 2px; }
+
+    /* FIX FOR ELECTRON INPUT SELECTION */
+    input, textarea, select {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      cursor: text !important;
+      pointer-events: auto !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen text-sm bg-canvas-bg text-text-primary">
+
+  <!-- Header -->
+  <header class="h-11 border-b border-border-subtle flex items-center justify-between px-6 bg-header-bg z-10 shrink-0">
+    <div class="flex items-center gap-4">
+      <h1 class="font-semibold text-lg text-text-primary tracking-tight">Org Chart Builder</h1>
+      <span id="workspace-path" class="text-xs text-text-secondary font-mono mt-1">No workspace selected</span>
+      <span id="save-status" class="text-[10px] text-success font-medium opacity-0 transition-opacity mt-1">Saving...</span>
+    </div>
+    
+    <!-- Search Bar -->
+    <div class="flex-1 max-w-sm mx-6 relative">
+      <input type="text" id="search-input" placeholder="Search people..." class="w-full bg-input-bg border border-border-subtle text-text-primary rounded-full px-3 py-1 text-xs focus:outline-none focus:border-accent transition">
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="btn-theme-toggle" class="p-1.5 rounded-md text-text-secondary hover:text-text-primary transition cursor-pointer" title="Toggle Theme">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      </button>
+      <button id="btn-settings" class="p-1.5 rounded-md text-text-secondary hover:text-text-primary transition cursor-pointer" title="Settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      </button>
+      <div class="h-5 w-px bg-border-subtle mx-1"></div>
+      
+      <!-- Mode Toggle Switch -->
+      <div class="flex bg-input-bg rounded-md border border-border-strong p-[2px] items-center cursor-pointer" id="btn-toggle-edit" title="Toggle Edit Mode">
+         <div id="mode-view" class="px-3 py-1 rounded text-xs font-medium bg-border-strong text-text-primary transition-colors">View</div>
+         <div id="mode-edit" class="px-3 py-1 rounded text-xs font-medium text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1">
+           Edit
+         </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Canvas Area -->
+  <main class="flex-1 relative overflow-hidden bg-grid" id="canvas-container">
+    <svg id="org-canvas" class="w-full h-full cursor-grab active:cursor-grabbing">
+      <defs>
+        <marker id="arrow-marker" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 Z" fill="var(--color-link-stroke)" />
+        </marker>
+      </defs>
+    </svg>
+
+    <!-- Canvas Navigator -->
+    <div class="absolute bottom-6 left-6 flex bg-button-bg rounded-lg border border-border-strong shadow-lg overflow-hidden z-10">
+      <button id="btn-zoom-in" class="w-10 h-10 flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-button-hover transition border-r border-border-strong cursor-pointer" title="Zoom In">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </button>
+      <button id="btn-fit" class="px-3 h-10 flex items-center justify-center text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-button-hover transition border-r border-border-strong cursor-pointer" title="Fit to Screen">
+        Reset
+      </button>
+      <button id="btn-zoom-out" class="w-10 h-10 flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-button-hover transition cursor-pointer" title="Zoom Out">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </button>
+    </div>
+
+    <!-- Edit Mode Floating Actions -->
+    <div id="edit-actions" class="absolute bottom-6 right-6 flex gap-3 hidden z-10">
+      <button id="btn-add-label" class="px-4 py-2 rounded-full bg-button-bg text-text-primary border border-border-strong hover:bg-button-hover shadow-lg transition flex items-center gap-2 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+        Add Label
+      </button>
+      <button id="btn-add-dept" class="px-4 py-2 rounded-full bg-button-bg text-text-primary border border-border-strong hover:bg-button-hover shadow-lg transition flex items-center gap-2 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+        Add Dept
+      </button>
+      <button id="btn-add-person" class="px-4 py-2 rounded-full bg-accent text-accent-text hover:bg-accent-hover shadow-lg transition flex items-center gap-2 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        Add Person
+      </button>
+    </div>
+
+    <!-- Drawer Overlay -->
+    <div id="drawer-overlay" class="absolute inset-0 bg-black/20 z-10 hidden transition-opacity duration-300 opacity-0 pointer-events-none"></div>
+
+    <!-- Floating Hover Popover -->
+    <div id="hover-popover" class="glass-popover absolute z-30 hidden opacity-0 pointer-events-none p-4 w-72 flex flex-col gap-3"></div>
+
+    <!-- Right Drawer -->
+    <div id="profile-drawer" class="drawer closed absolute top-0 right-0 w-80 h-full border-l border-border-subtle z-20 flex flex-col">
+      <div class="p-4 border-b border-border-subtle flex justify-between items-center shrink-0">
+        <h2 id="drawer-title" class="font-semibold text-lg text-text-primary">Profile Details</h2>
+        <button id="btn-close-drawer" class="p-1 rounded hover:bg-button-hover text-text-secondary hover:text-text-primary transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto" id="drawer-content">
+        <!-- Rendered dynamically -->
+      </div>
+      <div id="drawer-footer" class="p-4 border-t border-border-subtle shrink-0 hidden flex flex-col gap-2">
+        <button id="btn-save-profile" class="w-full py-2 bg-accent hover:bg-accent-hover text-accent-text rounded-md transition font-medium cursor-pointer">Save Changes</button>
+        <button id="btn-delete-profile" class="w-full py-2 bg-red-900/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-900/30 hover:border-red-600 rounded-md transition text-xs cursor-pointer">Delete Person</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-backdrop bg-black/50">
+    <div class="glass-panel text-text-primary w-[500px] max-h-[80vh] flex flex-col">
+      <div class="p-4 border-b border-border-subtle flex justify-between items-center">
+        <h2 class="font-semibold text-lg">Settings</h2>
+        <button id="btn-close-settings" class="p-1 rounded hover:bg-button-hover text-text-secondary hover:text-text-primary cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1">
+        <!-- Theme Tab -->
+        <h3 class="font-medium text-text-primary mb-2">Appearance</h3>
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-text-secondary">Card Theme</label>
+            <select id="setting-card-theme" class="bg-input-bg border border-border-strong text-text-primary rounded px-3 py-1.5 focus:outline-none focus:border-accent">
+              <option value="standard">Standard Theme</option>
+              <option value="compact">Compact Theme</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-text-secondary">Link Style</label>
+            <select id="setting-link-style" class="bg-input-bg border border-border-strong text-text-primary rounded px-3 py-1.5 focus:outline-none focus:border-accent">
+              <option value="curved">Curved (Default)</option>
+              <option value="orthogonal">Orthogonal (Square)</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-text-secondary">Horizontal Spacing</label>
+            <input type="number" id="setting-spacing-x" min="10" max="200" value="40" class="bg-input-bg border border-border-strong text-text-primary rounded px-3 py-1.5 focus:outline-none focus:border-accent">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-text-secondary">Vertical Spacing</label>
+            <input type="number" id="setting-spacing-y" min="20" max="300" value="80" class="bg-input-bg border border-border-strong text-text-primary rounded px-3 py-1.5 focus:outline-none focus:border-accent">
+          </div>
+        </div>
+
+        <div class="border-t border-border-subtle my-6"></div>
+
+        <!-- Departments Tab -->
+        <h3 class="font-medium text-text-primary mb-2">Departments</h3>
+        <p class="text-xs text-text-secondary mb-4">Manage departments and assign custom colors.</p>
+        <div id="departments-list" class="flex flex-col gap-2 mb-6">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div class="border-t border-border-subtle my-6"></div>
+
+        <!-- Custom Fields Tab -->
+        <h3 class="font-medium text-text-primary mb-2">Custom Fields</h3>
+        <p class="text-xs text-text-secondary mb-4">Add fields that will appear on all employee profiles.</p>
+        <div id="custom-fields-list" class="flex flex-col gap-2 mb-4">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div class="flex gap-2">
+          <input type="text" id="new-field-label" placeholder="Field Label (e.g. Slack Handle)" class="flex-1 bg-input-bg border border-border-strong text-text-primary rounded px-3 py-1.5 focus:outline-none focus:border-accent">
+          <select id="new-field-type" class="bg-input-bg border border-border-strong text-text-primary rounded px-3 py-1.5 focus:outline-none focus:border-accent">
+            <option value="text">Text</option>
+            <option value="date">Date</option>
+            <option value="url">URL</option>
+          </select>
+          <button id="btn-add-field" class="px-3 py-1.5 bg-button-bg hover:bg-button-hover border border-border-strong rounded transition cursor-pointer text-text-primary">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Prompt Modal -->
+  <div id="prompt-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center modal-backdrop bg-black/50">
+    <div class="glass-panel w-[400px] flex flex-col p-6 text-text-primary">
+      <h2 id="prompt-title" class="font-semibold text-lg mb-4">Prompt</h2>
+      <input type="text" id="prompt-input" class="w-full bg-input-bg border border-border-strong text-text-primary rounded px-3 py-2 mb-6 focus:outline-none focus:border-accent">
+      <div class="flex justify-end gap-3">
+        <button id="prompt-cancel" class="px-4 py-2 rounded-md hover:bg-button-hover text-text-secondary hover:text-text-primary transition cursor-pointer">Cancel</button>
+        <button id="prompt-confirm" class="px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-accent-text transition cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div id="notification-container" class="fixed top-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none"></div>
+
+  <!-- Command Palette Modal -->
+  <div id="command-palette" class="hidden fixed inset-0 z-50 flex items-start justify-center modal-backdrop bg-black/40 pt-[15vh]">
+    <div class="glass-panel text-text-primary w-[550px] flex flex-col shadow-2xl overflow-hidden border border-border-strong rounded-xl bg-drawer-bg/90 backdrop-blur-xl">
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-border-subtle bg-black/20">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-text-secondary"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="command-palette-input" placeholder="Type a command or search people..." class="flex-1 bg-transparent text-sm text-text-primary placeholder:text-text-secondary focus:outline-none w-full" style="border: none !important; box-shadow: none !important;" autocomplete="off">
+        <kbd class="px-2 py-0.5 text-[10px] font-mono rounded bg-button-bg border border-border-strong text-text-secondary shrink-0">ESC</kbd>
+      </div>
+      <div id="command-palette-results" class="max-h-[350px] overflow-y-auto p-2 flex flex-col gap-1">
+        <!-- Results or command list rendered here -->
+      </div>
+      <div class="px-4 py-2.5 border-t border-border-subtle bg-black/10 flex justify-between items-center text-[10px] text-text-secondary font-medium shrink-0">
+        <div class="flex gap-4">
+          <span><kbd class="px-1.5 py-0.5 font-mono rounded bg-button-bg border border-border-strong">↑↓</kbd> Navigate</span>
+          <span><kbd class="px-1.5 py-0.5 font-mono rounded bg-button-bg border border-border-strong">Enter</kbd> Select</span>
+        </div>
+        <span>Search actions & personnel</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./node_modules/d3/dist/d3.min.js"></script>
+  <script src="./src/renderer.js"></script>
+</body>
+</html>

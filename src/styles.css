@@ -1,0 +1,281 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+@theme {
+  --color-canvas-bg: #09090b;
+  --color-canvas-grid: #1a1a1f;
+  --color-card-bg: rgba(20, 20, 23, 0.65);
+  --color-card-border: rgba(255, 255, 255, 0.14);
+  --color-drawer-bg: rgba(15, 15, 18, 0.75);
+  
+  --color-header-bg: rgba(9, 9, 11, 0.75);
+  --color-panel-bg: rgba(22, 22, 26, 0.8);
+  --color-input-bg: rgba(255, 255, 255, 0.03);
+  --color-button-bg: rgba(255, 255, 255, 0.06);
+  --color-button-hover: rgba(255, 255, 255, 0.12);
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #d4d4d8;
+  
+  --color-accent: #3b82f6;
+  --color-accent-hover: #2563eb;
+  --color-accent-text: #ffffff;
+  --color-success: #10b981;
+  
+  --color-link-stroke: rgba(255, 255, 255, 0.48);
+}
+
+body {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--color-canvas-bg);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+body.light-mode {
+  --color-canvas-bg: #e2e8f0;
+  --color-canvas-grid: rgba(15, 23, 42, 0.1);
+  --color-card-bg: #ffffff;
+  --color-card-border: rgba(15, 23, 42, 0.28);
+  --color-drawer-bg: rgba(255, 255, 255, 0.98);
+
+  --color-header-bg: rgba(255, 255, 255, 0.9);
+  --color-panel-bg: #ffffff;
+  --color-input-bg: #ffffff;
+  --color-button-bg: rgba(15, 23, 42, 0.07);
+  --color-button-hover: rgba(15, 23, 42, 0.12);
+  --color-border-subtle: rgba(15, 23, 42, 0.18);
+  --color-border-strong: rgba(15, 23, 42, 0.32);
+
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #1e293b;
+  
+  --color-link-stroke: rgba(15, 23, 42, 0.65);
+}
+
+/* Background Grid Pattern */
+.bg-grid {
+  background-size: 40px 40px;
+  background-image: none;
+}
+
+body.edit-mode-active .bg-grid {
+  background-image: linear-gradient(to right, var(--color-canvas-grid) 1px, transparent 1px),
+                    linear-gradient(to bottom, var(--color-canvas-grid) 1px, transparent 1px);
+}
+
+.card {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
+  transition: filter 0.3s, transform 0.3s, border-color 0.3s;
+}
+.card:hover {
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.5));
+  border-color: var(--color-accent) !important;
+}
+body.light-mode .card {
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.08));
+}
+body.light-mode .card:hover {
+  filter: drop-shadow(0 8px 20px rgba(15, 23, 42, 0.15));
+}
+
+.drawer {
+  transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  background-color: var(--color-drawer-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-left: 1px solid var(--color-border-subtle);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35);
+}
+.drawer.closed {
+  transform: translateX(100%);
+}
+body.light-mode .drawer {
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.06);
+}
+
+.modal-backdrop {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.3s ease;
+}
+
+.glass-panel {
+  background-color: var(--color-panel-bg) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1px solid var(--color-border-strong) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  border-radius: 16px;
+}
+body.light-mode .glass-panel {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+}
+
+header {
+  background-color: var(--color-header-bg) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+input, select, textarea, option {
+  pointer-events: auto !important;
+  user-select: auto !important;
+  background-color: #16161a !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-strong) !important;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+input[type="color"] {
+  background-color: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  cursor: pointer;
+}
+
+body.light-mode input, body.light-mode select, body.light-mode textarea, body.light-mode option {
+  background-color: #ffffff !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-strong) !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
+}
+
+button {
+  pointer-events: auto !important;
+  user-select: auto !important;
+}
+
+/* Ghost Node / Open Role */
+.card-ghost {
+  stroke-dasharray: 6 4;
+  fill: transparent !important;
+  opacity: 0.85;
+}
+
+/* Multi-select */
+.card-selected {
+  stroke: var(--color-accent) !important;
+  stroke-width: 2px !important;
+}
+
+/* D3 canvas floating styling */
+.link {
+  stroke: var(--color-link-stroke) !important;
+  stroke-width: 2.5px !important;
+  transition: stroke 0.3s, opacity 0.3s;
+}
+
+/* Glassmorphic Popover */
+.glass-popover {
+  background: var(--color-panel-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+  border-radius: 12px;
+  pointer-events: auto !important;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.light-mode .glass-popover {
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.1);
+}
+
+/* Glassmorphic Toast Notifications */
+#notification-container {
+  perspective: 1000px;
+}
+
+.toast-notification {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-drawer-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  padding: 12px 18px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  color: var(--color-text-primary);
+  font-weight: 500;
+  min-width: 320px;
+  max-width: 450px;
+  pointer-events: auto;
+  transform-origin: top right;
+  animation: toast-slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+             toast-fade-out 0.3s cubic-bezier(0.7, 0, 0.84, 0) 3.7s forwards;
+}
+
+body.light-mode .toast-notification {
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+}
+
+.toast-notification.success { border-left: 4px solid var(--color-success); }
+.toast-notification.error { border-left: 4px solid #ef4444; }
+.toast-notification.warning { border-left: 4px solid #f59e0b; }
+.toast-notification.info { border-left: 4px solid var(--color-accent); }
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.9) rotateX(-10deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0);
+  }
+}
+
+@keyframes toast-fade-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+}
+
+/* Command Palette Custom Styles */
+.command-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+  user-select: none;
+}
+
+.command-item:hover, .command-item.active {
+  background-color: var(--color-button-hover);
+  transform: translateX(2px);
+}
+
+.command-item.active {
+  border-left: 3px solid var(--color-accent);
+  padding-left: 11px;
+}
+
+#command-palette-input {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
